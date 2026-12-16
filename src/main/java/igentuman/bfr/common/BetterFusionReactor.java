@@ -12,6 +12,7 @@ import mekanism.common.lib.Version;
 import mekanism.common.lib.multiblock.MultiblockManager;
 import igentuman.bfr.common.config.BetterFusionReactorConfig;
 import igentuman.bfr.common.content.fusion.BFReactorCache;
+import igentuman.bfr.common.content.fusion.BFReactorCacheMigration;
 import igentuman.bfr.common.content.fusion.BFReactorMultiblockData;
 import igentuman.bfr.common.content.fusion.BFReactorValidator;
 import igentuman.bfr.common.network.BfrPacketHandler;
@@ -21,6 +22,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -47,7 +49,7 @@ public class BetterFusionReactor implements IModModule {
      */
     private final BfrPacketHandler packetHandler;
 
-    public static final MultiblockManager<BFReactorMultiblockData> fusionReactorManager = new MultiblockManager<>("fusionReactor", BFReactorCache::new, BFReactorValidator::new);
+    public static final MultiblockManager<BFReactorMultiblockData> fusionReactorManager = new MultiblockManager<>("bfrFusionReactor", BFReactorCache::new, BFReactorValidator::new);
     public BetterFusionReactor() {
         Mekanism.modulesLoaded.add(instance = this);
         BetterFusionReactorConfig.registerConfigs(ModLoadingContext.get());
@@ -65,6 +67,7 @@ public class BetterFusionReactor implements IModModule {
         BfrModules.MODULES.register(modEventBus);
         BfrRecipes.init();
         GameEvents.init(FMLJavaModLoadingContext.get());
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, BFReactorCacheMigration::onLevelLoad);
         //Set our version number to match the mods.toml file, which matches the one in our build.gradle
         versionNumber = new Version(ModLoadingContext.get().getActiveContainer());
         packetHandler = new BfrPacketHandler();

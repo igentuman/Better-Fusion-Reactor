@@ -7,6 +7,8 @@ import net.minecraft.nbt.CompoundTag;
 
 public class BFReactorCache extends MultiblockCache<BFReactorMultiblockData> {
 
+    static final String UNCLAIMED_LEGACY = "bfr_unclaimed_legacy";
+
     private double plasmaTemperature = -1;
     private int injectionRate = -1;
     private boolean burning;
@@ -15,7 +17,11 @@ public class BFReactorCache extends MultiblockCache<BFReactorMultiblockData> {
     private float adjustment;
     private float errorLevel;
     private int laserCountdown;
+    private boolean unclaimedLegacy;
 
+    boolean isUnclaimedLegacy() {
+        return unclaimedLegacy;
+    }
 
     private int getInjectionRate() {
         if (injectionRate == -1) {
@@ -42,6 +48,7 @@ public class BFReactorCache extends MultiblockCache<BFReactorMultiblockData> {
     @Override
     public void apply(BFReactorMultiblockData data) {
         super.apply(data);
+        unclaimedLegacy = false;
         if (plasmaTemperature >= 0) {
             data.plasmaTemperature = plasmaTemperature;
         }
@@ -71,6 +78,7 @@ public class BFReactorCache extends MultiblockCache<BFReactorMultiblockData> {
     @Override
     public void load(CompoundTag nbtTags) {
         super.load(nbtTags);
+        unclaimedLegacy = nbtTags.getBoolean(UNCLAIMED_LEGACY);
         plasmaTemperature = nbtTags.getDouble(NBTConstants.PLASMA_TEMP);
         injectionRate = nbtTags.getInt(NBTConstants.INJECTION_RATE);
         burning = nbtTags.getBoolean(NBTConstants.BURNING);
@@ -84,6 +92,9 @@ public class BFReactorCache extends MultiblockCache<BFReactorMultiblockData> {
     @Override
     public void save(CompoundTag nbtTags) {
         super.save(nbtTags);
+        if (unclaimedLegacy) {
+            nbtTags.putBoolean(UNCLAIMED_LEGACY, true);
+        }
         nbtTags.putDouble(NBTConstants.PLASMA_TEMP, plasmaTemperature);
         nbtTags.putInt(NBTConstants.INJECTION_RATE, getInjectionRate());
         nbtTags.putInt(ReactorConstants.NBT_LASER_SHOOT_COUNTDOWN, laserCountdown);

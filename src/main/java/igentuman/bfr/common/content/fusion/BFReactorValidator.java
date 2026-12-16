@@ -1,6 +1,11 @@
 package igentuman.bfr.common.content.fusion;
 
+import igentuman.bfr.common.registries.BfrBlockTypes;
+import igentuman.bfr.common.tile.fusion.TileEntityFusionReactorController;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.EnumSet;
+import java.util.Map;
+import java.util.UUID;
 import mekanism.common.MekanismLang;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.lib.math.voxel.VoxelCuboid;
@@ -11,14 +16,14 @@ import mekanism.common.lib.multiblock.FormationProtocol;
 import mekanism.common.lib.multiblock.FormationProtocol.CasingType;
 import mekanism.common.lib.multiblock.FormationProtocol.FormationResult;
 import mekanism.common.lib.multiblock.FormationProtocol.StructureRequirement;
+import mekanism.common.lib.multiblock.MultiblockCache;
 import mekanism.common.lib.multiblock.Structure.Axis;
 import mekanism.common.lib.multiblock.StructureHelper;
-import igentuman.bfr.common.registries.BfrBlockTypes;
-import igentuman.bfr.common.tile.fusion.TileEntityFusionReactorController;
 import mekanism.generators.common.registries.GeneratorsBlockTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class BFReactorValidator extends CuboidStructureValidator<BFReactorMultiblockData> {
 
@@ -30,6 +35,26 @@ public class BFReactorValidator extends CuboidStructureValidator<BFReactorMultib
           {0, 1, 2, 1, 0},
           {0, 0, 1, 0, 0}
     };
+
+    @Override
+    public FormationResult validate(FormationProtocol<BFReactorMultiblockData> ctx, Long2ObjectMap<ChunkAccess> chunkMap) {
+        FormationResult result = super.validate(ctx, chunkMap);
+        if (result.isFormed() && !ctx.idsFound.isEmpty()) {
+            BlockPos controllerPos = new BlockPos(cuboid.getMinPos().getX() + 2, cuboid.getMaxPos().getY(), cuboid.getMinPos().getZ() + 2);
+            UUID controllerId = structure.getTile(controllerPos) instanceof TileEntityFusionReactorController controller
+                  ? controller.getCacheID() : null;
+            selectLegacyCache(ctx.idsFound, controllerId);
+        }
+        return result;
+    }
+
+    static void selectLegacyCache(Map<UUID, MultiblockCache<BFReactorMultiblockData>> caches, UUID controllerId) {
+        MultiblockCache<BFReactorMultiblockData> controllerCache = caches.get(controllerId);
+        caches.values().removeIf(cache -> cache instanceof BFReactorCache legacy && legacy.isUnclaimedLegacy());
+        if (caches.isEmpty() && controllerCache instanceof BFReactorCache legacy && legacy.isUnclaimedLegacy()) {
+            caches.put(controllerId, legacy);
+        }
+    }
 
     @Override
     protected StructureRequirement getStructureRequirement(BlockPos pos) {
